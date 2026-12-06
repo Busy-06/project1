@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Burnable : MonoBehaviour
+{
+    public static List<Burnable> All = new List<Burnable>();
+    public static GameObject sharedFirePrefab;
+
+    public enum State { Healthy, Burning, Burnt }
+    public State state = State.Healthy;
+
+    public float burnTime = 14f;
+    public float spreadRadius = 3.5f;
+    public float spreadInterval = 2.5f;
+    public float spreadChance = 0.12f;
+    public float waterNeeded = 1.5f;
+    public float immuneTime = 6f;
+    public Color burntColor = new Color(0.12f, 0.08f, 0.06f);
+
+    float burnTimer, nextSpread, wet, immuneUntil;
+    GameObject fireInstance;
+
+    void OnEnable() { All.Add(this); }
+    void OnDisable() { All.Remove(this); }
+
+    public void Ignite()
+    {
+        if (state != State.Healthy || Time.time < immuneUntil) return;
+        state = State.Burning;
+        burnTimer = 0f;
+        wet = 0f;
+        nextSpread = Time.time + spreadInterval;
+        if (sharedFirePrefab != null)
+            fireInstance = Instantiate(sharedFirePrefab, transform.position, Quaternion.identity);
+    }
+
+    public void Douse(float seconds)
+    {
+        if (state != State.Burning) return;
+        wet += seconds;
+        if (wet >= waterNeeded) Extinguish();
+    }
+
+    void Extinguish()
+    {
+        state = State.Healthy;
+        immuneUntil = Time.time + immuneTime;
+        wet = 0f;
+        if (fireInstance != null) Destroy(fireInstance);
+    }
+
+    void Update()
+    {
+        if (state != State.Burning) return;
+        burnTimer += Time.deltaTime;
+        if (Time.time >= nextSpread)
+        {
+            nextSpread = Time.time + spreadInterval;
+            Spread();
+        }
+        if (burnTimer >= burnTime) BurnOut();
+    }
+
+    void Spread()
+    {
+        float r2 = spreadRadius * spreadRadius;
+        for (int i = 0; i < All.Count; i++)
+        {
+            Burnable b = All[i];
+            if (b == this || b.state != State.Healthy) continue;
+            if ((b.transform.position - transform.position).sqrMagnitude > r2) continue;
+            if (Random.value < spreadChance) b.Ignite();
+        }
+    }
+
+    void BurnOut()
+    {
+        state = State.Burnt;
+        if (fireInstance != null) Destroy(fireInstance);
+        Vector3 s = transform.localScale;
+        transform.localScale = new Vector3(s.x, s.y * 0.15f, s.z);
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
+        {
+            Material m = r.material;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", burntColor);
+            else if (m.HasProperty("_Color")) m.SetColor("_Color", burntColor);
+        }
+    }
+}
