@@ -16,6 +16,7 @@ public class Burnable : MonoBehaviour
     public float waterNeeded = 1.5f;
     public float immuneTime = 6f;
     public Color burntColor = new Color(0.12f, 0.08f, 0.06f);
+    public static GameObject steamPrefab;
 
     float burnTimer, nextSpread, wet, immuneUntil;
     GameObject fireInstance;
@@ -47,6 +48,7 @@ public class Burnable : MonoBehaviour
         immuneUntil = Time.time + immuneTime;
         wet = 0f;
         if (fireInstance != null) Destroy(fireInstance);
+        if (steamPrefab != null) Destroy(Instantiate(steamPrefab, transform.position, Quaternion.identity), 3f);
     }
 
     void Update()

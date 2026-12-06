@@ -10,7 +10,8 @@ public class WaterSprayer : MonoBehaviour
     public Transform[] refillPoints;
     public float refillRadius = 6f;
     public ParticleSystem sprayEffect;
-
+    public AudioSource spraySound;
+    public float sprayVolume = 0.6f;
     public float Water { get; private set; }
     public float WaterPercent { get { return Water / maxWater; } }
     public bool Spraying { get; private set; }
@@ -68,9 +69,18 @@ public class WaterSprayer : MonoBehaviour
 
     void SetEffect(bool on)
     {
-        if (sprayEffect == null) return;
-        if (on && !sprayEffect.isPlaying) sprayEffect.Play();
-        if (!on && sprayEffect.isPlaying) sprayEffect.Stop();
+        if (sprayEffect != null)
+        {
+            if (on && !sprayEffect.isPlaying) sprayEffect.Play();
+            if (!on && sprayEffect.isPlaying) sprayEffect.Stop();
+        }
+        if (spraySound != null)
+        {
+            if (on && !spraySound.isPlaying) spraySound.Play();
+            float target = on ? sprayVolume : 0f;
+            spraySound.volume = Mathf.MoveTowards(spraySound.volume, target, 4f * Time.unscaledDeltaTime);
+            if (!on && spraySound.volume <= 0f) spraySound.Pause();
+        }
     }
 
     void OnDrawGizmosSelected()

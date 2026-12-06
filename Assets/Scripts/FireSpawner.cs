@@ -8,10 +8,15 @@ public class FireSpawner : MonoBehaviour
     public float startInterval = 6f;
     public float minInterval = 2f;
     public float rampTime = 90f;
+    public GameObject steamPrefab;
 
     float startTime, nextTime;
 
-    void Awake() { Burnable.sharedFirePrefab = firePrefab; }
+    void Awake()
+    {
+        Burnable.sharedFirePrefab = firePrefab;
+        Burnable.steamPrefab = steamPrefab;
+    }
 
     void Start()
     {
