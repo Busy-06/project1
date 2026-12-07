@@ -1,5 +1,7 @@
+
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
 
 public class HUDManager : MonoBehaviour
 {
@@ -13,11 +15,17 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private TMP_Text pointsText;
     [SerializeField] private TMP_Text cropText;
 
+    [Header("Water References")]
+    [SerializeField] private WaterSprayer waterSprayer;
+    [SerializeField] private TMP_Text waterText;
+    [SerializeField] private Slider waterSlider;
+
     private void Update()
     {
         UpdateTimer();
         UpdatePoints();
         UpdateCropRate();
+        UpdateWater();
     }
 
     private void UpdateTimer()
@@ -56,5 +64,17 @@ public class HUDManager : MonoBehaviour
             cropText.color = new Color32(255, 218, 119, 255);
         else
             cropText.color = new Color32(255, 100, 100, 255);
+    }
+
+    private void UpdateWater()
+    {
+        if (waterSprayer == null || waterText == null || waterSlider == null)
+            return;
+
+        int currentWater = Mathf.CeilToInt(waterSprayer.Water);
+        int maxWater = Mathf.CeilToInt(waterSprayer.maxWater);
+
+        waterText.text = $"{currentWater} / {maxWater}";
+        waterSlider.value = waterSprayer.WaterPercent;
     }
 }

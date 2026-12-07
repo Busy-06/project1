@@ -2,7 +2,15 @@ using System.Collections;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
-{
+{   
+    public static GameManager Instance { get; private set; }
+
+    private void Awake()
+    {
+        Instance = this;
+        Time.timeScale = 1f;
+    }
+    
     public enum GameState
     {
         Ready,
@@ -23,7 +31,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float requiredHealthyRate = 70f;
 
     [Header("References")]
+    
     [SerializeField] private CropTracker cropTracker;
+    [SerializeField] private ScoreManager scoreManager;
 
     [Header("Runtime Status")]
     [SerializeField] private GameState currentState = GameState.Ready;
@@ -35,6 +45,9 @@ public class GameManager : MonoBehaviour
     public float RemainingTime => remainingTime;
     public GameResult Result => result;
     public float FinalHealthyRate => finalHealthyRate;
+
+    public CropTracker Crops => cropTracker;
+    public ScoreManager Score => scoreManager;
 
     public bool IsPlaying => currentState == GameState.Playing;
 
@@ -107,5 +120,6 @@ public class GameManager : MonoBehaviour
         Debug.Log("Result: " + result);
         Debug.Log("Final Healthy Rate: " +
                   finalHealthyRate.ToString("F2") + "%");
+        Time.timeScale = 0f;          
     }
 }
