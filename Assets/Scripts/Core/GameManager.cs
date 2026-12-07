@@ -1,6 +1,7 @@
 
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
@@ -24,7 +25,9 @@ public class GameManager : MonoBehaviour
 
     [Header("Game Settings")]
     [SerializeField] private float gameDuration = 300f;
-    [SerializeField] private float requiredHealthyRate = 70f;
+
+    [Range(0f, 100f)]
+    [SerializeField] private float requiredHealthyRate = 50f;
 
     [Header("References")]
     [SerializeField] private CropTracker cropTracker;
@@ -36,20 +39,38 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameResult result = GameResult.None;
     [SerializeField] private float finalHealthyRate;
 
+    private static bool autoStartNextGame;
+    private bool isReloading;
+
     public GameState CurrentState => currentState;
     public float RemainingTime => remainingTime;
     public GameResult Result => result;
     public float FinalHealthyRate => finalHealthyRate;
 
+    public float RequiredHealthyRate => requiredHealthyRate;
+    public float GameDuration => gameDuration;
+
     public CropTracker Crops => cropTracker;
     public ScoreManager Score => scoreManager;
 
-    public bool IsPlaying => currentState == GameState.Playing;
+    public bool IsPlaying =>
+        currentState == GameState.Playing;
+
+    public bool CanStart =>
+        cropTracker != null &&
+        cropTracker.IsInitialized &&
+        cropTracker.TotalCrops > 0;
 
     private void Awake()
     {
         Instance = this;
-        Time.timeScale = 1f;
+
+        currentState = GameState.Ready;
+        remainingTime = gameDuration;
+        result = GameResult.None;
+        finalHealthyRate = 0f;
+
+        Time.timeScale = 0f;
     }
 
     private IEnumerator Start()
@@ -60,9 +81,15 @@ public class GameManager : MonoBehaviour
             yield break;
         }
 
-        yield return new WaitUntil(() => cropTracker.IsInitialized);
+        yield return new WaitUntil(
+            () => cropTracker.IsInitialized
+        );
 
-        StartGame();
+        bool shouldAutoStart = autoStartNextGame;
+        autoStartNextGame = false;
+
+        if (shouldAutoStart)
+            StartGame();
     }
 
     private void Update()
@@ -84,7 +111,7 @@ public class GameManager : MonoBehaviour
         if (currentState != GameState.Ready)
             return;
 
-        if (!cropTracker.IsInitialized || cropTracker.TotalCrops == 0)
+        if (!CanStart)
         {
             Debug.LogError("Crops are not initialized.");
             return;
@@ -95,6 +122,7 @@ public class GameManager : MonoBehaviour
         finalHealthyRate = 0f;
 
         currentState = GameState.Playing;
+        Time.timeScale = 1f;
 
         Debug.Log("Game Started!");
     }
@@ -112,10 +140,10 @@ public class GameManager : MonoBehaviour
             ? GameResult.Victory
             : GameResult.Defeat;
 
+        Time.timeScale = 0f;
+
         Debug.Log($"Game Finished: {result}");
         Debug.Log($"Healthy Crops: {finalHealthyRate:F1}%");
-
-        Time.timeScale = 0f;
     }
 
     public bool BeginUpgrade()
@@ -136,5 +164,61 @@ public class GameManager : MonoBehaviour
 
         currentState = GameState.Playing;
         Time.timeScale = 1f;
+    }
+
+    public void PauseGame()
+    {
+        if (!IsPlaying)
+            return;
+
+        currentState = GameState.Paused;
+        Time.timeScale = 0f;
+    }
+
+    public void ResumeGame()
+    {
+        if (currentState != GameState.Paused)
+            return;
+
+        currentState = GameState.Playing;
+        Time.timeScale = 1f;
+    }
+
+    public void RestartGame()
+    {
+        ReloadGame(true);
+    }
+
+    public void ReturnToMainMenu()
+    {
+        ReloadGame(false);
+    }
+
+    private void ReloadGame(bool autoStart)
+    {
+        if (isReloading)
+            return;
+
+        int sceneIndex =
+            SceneManager.GetActiveScene().buildIndex;
+
+        if (sceneIndex < 0)
+        {
+            Debug.LogError("Scene is not in the Build Scene List.");
+            return;
+        }
+
+        isReloading = true;
+        autoStartNextGame = autoStart;
+
+        Time.timeScale = 1f;
+
+        SceneManager.LoadScene(sceneIndex);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }

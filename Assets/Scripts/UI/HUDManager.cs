@@ -67,11 +67,13 @@ public class HUDManager : MonoBehaviour
             ? gameManager.FinalHealthyRate
             : cropTracker.HealthyRate;
 
+        float target = gameManager.RequiredHealthyRate;
+
         cropText.text = $"{rate:F1}%";
 
-        if (rate >= 85f)
+        if (rate >= target + 15f)
             cropText.color = new Color32(168, 223, 148, 255);
-        else if (rate >= 70f)
+        else if (rate >= target)
             cropText.color = new Color32(255, 218, 119, 255);
         else
             cropText.color = new Color32(255, 100, 100, 255);
