@@ -15,10 +15,20 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private TMP_Text pointsText;
     [SerializeField] private TMP_Text cropText;
 
+    [Header("Crop References")]
+    [SerializeField] private TMP_Text cropCountText;
+    [SerializeField] private TMP_Text burningText;
+
     [Header("Water References")]
     [SerializeField] private WaterSprayer waterSprayer;
     [SerializeField] private TMP_Text waterText;
     [SerializeField] private Slider waterSlider;
+
+    [Header("Equipment References")]
+    [SerializeField] private UpgradeManager upgradeManager;
+    [SerializeField] private TMP_Text capacityLevelText;
+    [SerializeField] private TMP_Text movementLevelText;
+    [SerializeField] private TMP_Text refillLevelText;
 
     private void Update()
     {
@@ -26,6 +36,7 @@ public class HUDManager : MonoBehaviour
         UpdatePoints();
         UpdateCropRate();
         UpdateWater();
+        UpdateEquipment();
     }
 
     private void UpdateTimer()
@@ -64,6 +75,14 @@ public class HUDManager : MonoBehaviour
             cropText.color = new Color32(255, 218, 119, 255);
         else
             cropText.color = new Color32(255, 100, 100, 255);
+
+        if (cropCountText != null)
+            cropCountText.text =
+                $"{cropTracker.HealthyCrops} / {cropTracker.TotalCrops} Crops";
+
+        if (burningText != null)
+            burningText.text =
+                $"Burning: {cropTracker.BurningCrops}";
     }
 
     private void UpdateWater()
@@ -76,5 +95,51 @@ public class HUDManager : MonoBehaviour
 
         waterText.text = $"{currentWater} / {maxWater}";
         waterSlider.value = waterSprayer.WaterPercent;
+    }
+
+    private void UpdateEquipment()
+    {
+        if (upgradeManager == null)
+            return;
+
+        UpdateEquipmentLevel(
+            capacityLevelText,
+            "Water Capacity",
+            upgradeManager.CapacityLevel
+        );
+
+        UpdateEquipmentLevel(
+            movementLevelText,
+            "Movement Speed",
+            upgradeManager.MovementLevel
+        );
+
+        UpdateEquipmentLevel(
+            refillLevelText,
+            "Refill Speed",
+            upgradeManager.RefillLevel
+        );
+    }
+
+    private void UpdateEquipmentLevel(
+        TMP_Text levelText,
+        string equipmentName,
+        int level)
+    {
+        if (levelText == null)
+            return;
+
+        bool isMaxLevel = level >= upgradeManager.MaxUpgradeLevel;
+
+        levelText.text = isMaxLevel
+            ? $"{equipmentName}: MAX"
+            : $"{equipmentName}: Lv. {level}";
+
+        if (isMaxLevel)
+            levelText.color = new Color32(255, 218, 119, 255);
+        else if (level > 0)
+            levelText.color = new Color32(168, 223, 148, 255);
+        else
+            levelText.color = Color.white;
     }
 }

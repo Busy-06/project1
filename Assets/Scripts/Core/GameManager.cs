@@ -1,22 +1,18 @@
+
 using System.Collections;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
-{   
+{
     public static GameManager Instance { get; private set; }
 
-    private void Awake()
-    {
-        Instance = this;
-        Time.timeScale = 1f;
-    }
-    
     public enum GameState
     {
         Ready,
         Playing,
         Paused,
-        Finished
+        Finished,
+        Upgrading
     }
 
     public enum GameResult
@@ -31,7 +27,6 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float requiredHealthyRate = 70f;
 
     [Header("References")]
-    
     [SerializeField] private CropTracker cropTracker;
     [SerializeField] private ScoreManager scoreManager;
 
@@ -51,15 +46,20 @@ public class GameManager : MonoBehaviour
 
     public bool IsPlaying => currentState == GameState.Playing;
 
+    private void Awake()
+    {
+        Instance = this;
+        Time.timeScale = 1f;
+    }
+
     private IEnumerator Start()
     {
         if (cropTracker == null)
         {
-            Debug.LogError("CropTracker is not assigned!");
+            Debug.LogError("CropTracker is not assigned.");
             yield break;
         }
 
-        // Wait until all crops have been registered.
         yield return new WaitUntil(() => cropTracker.IsInitialized);
 
         StartGame();
@@ -86,13 +86,14 @@ public class GameManager : MonoBehaviour
 
         if (!cropTracker.IsInitialized || cropTracker.TotalCrops == 0)
         {
-            Debug.LogError("Crops are not ready!");
+            Debug.LogError("Crops are not initialized.");
             return;
         }
 
         remainingTime = gameDuration;
         result = GameResult.None;
         finalHealthyRate = 0f;
+
         currentState = GameState.Playing;
 
         Debug.Log("Game Started!");
@@ -107,19 +108,33 @@ public class GameManager : MonoBehaviour
 
         finalHealthyRate = cropTracker.HealthyRate;
 
-        if (finalHealthyRate >= requiredHealthyRate)
-        {
-            result = GameResult.Victory;
-        }
-        else
-        {
-            result = GameResult.Defeat;
-        }
+        result = finalHealthyRate >= requiredHealthyRate
+            ? GameResult.Victory
+            : GameResult.Defeat;
 
-        Debug.Log("Game Finished!");
-        Debug.Log("Result: " + result);
-        Debug.Log("Final Healthy Rate: " +
-                  finalHealthyRate.ToString("F2") + "%");
-        Time.timeScale = 0f;          
+        Debug.Log($"Game Finished: {result}");
+        Debug.Log($"Healthy Crops: {finalHealthyRate:F1}%");
+
+        Time.timeScale = 0f;
+    }
+
+    public bool BeginUpgrade()
+    {
+        if (!IsPlaying)
+            return false;
+
+        currentState = GameState.Upgrading;
+        Time.timeScale = 0f;
+
+        return true;
+    }
+
+    public void EndUpgrade()
+    {
+        if (currentState != GameState.Upgrading)
+            return;
+
+        currentState = GameState.Playing;
+        Time.timeScale = 1f;
     }
 }
