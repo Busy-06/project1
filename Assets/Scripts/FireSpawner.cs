@@ -1,28 +1,41 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class FireSpawner : MonoBehaviour
 {
     public GameObject firePrefab;
-    public float spawnInterval = 4f;
-    public int maxCrops = 30;
+    public float firstDelay = 4f;
+    public float startInterval = 6f;
+    public float minInterval = 2f;
+    public float rampTime = 90f;
+    public GameObject steamPrefab;
+
+    float startTime, nextTime;
+
+    void Awake()
+    {
+        Burnable.sharedFirePrefab = firePrefab;
+        Burnable.steamPrefab = steamPrefab;
+    }
 
     void Start()
     {
-        InvokeRepeating(nameof(TrySpawnFire), 3f, spawnInterval);
+        startTime = Time.time;
+        nextTime = Time.time + firstDelay;
     }
 
-    void TrySpawnFire()
+    void Update()
     {
-        GameObject[] crops = GameObject.FindGameObjectsWithTag("Crop");
-        if (crops.Length == 0) return;
+        if (GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
+        if (Time.time < nextTime) return;
 
-        
-        float fireChance = (float)crops.Length / maxCrops;
+        float t = Mathf.Clamp01((Time.time - startTime) / rampTime);
+        nextTime = Time.time + Mathf.Lerp(startInterval, minInterval, t);
 
-        if (Random.value <= fireChance)
-        {
-            GameObject targetCrop = crops[Random.Range(0, crops.Length)];
-            Instantiate(firePrefab, targetCrop.transform.position, Quaternion.identity);
-        }
+        List<Burnable> healthy = new List<Burnable>();
+        foreach (Burnable b in Burnable.All)
+            if (b.state == Burnable.State.Healthy) healthy.Add(b);
+        if (healthy.Count == 0) return;
+        healthy[Random.Range(0, healthy.Count)].Ignite();
     }
 }
