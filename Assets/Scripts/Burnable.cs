@@ -84,6 +84,7 @@ public class Burnable : MonoBehaviour
     void BurnOut()
     {
         state = State.Burnt;
+        GetComponent<CropFruit>()?.BurnCrop();
         GameManager.Instance?.Crops?.MarkDestroyed(gameObject);
         if (fireInstance != null) Destroy(fireInstance);
         Vector3 s = transform.localScale;
